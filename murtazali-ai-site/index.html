@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>MURTAZALI AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#151619;
+    --surface:#1D1F23;
+    --surface-2:#25272C;
+    --border:#34373E;
+    --border-soft:#2A2C31;
+    --text-primary:#ECE8E1;
+    --text-muted:#8B8D93;
+    --ember:#C8672E;
+    --ember-dim:#8A4620;
+    --ember-glow:#E08348;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg);
+    color:var(--text-primary);
+    font-family:'Inter',sans-serif;
+    height:100vh;
+    overflow:hidden;
+  }
+  #app{
+    display:flex;
+    height:100vh;
+  }
+  #sidebar{
+    width:250px;
+    flex-shrink:0;
+    background:var(--surface);
+    border-right:1px solid var(--border-soft);
+    display:flex;
+    flex-direction:column;
+    padding:16px 12px;
+  }
+  #new-chat-btn{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--text-primary);
+    border-radius:10px;
+    padding:9px 12px;
+    font-size:13px;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    margin-bottom:16px;
+    transition:border-color 0.15s ease, background 0.15s ease;
+  }
+  #new-chat-btn:hover{border-color:var(--ember-dim); background:var(--surface-2);}
+  #new-chat-btn svg{width:15px;height:15px; color:var(--ember-glow); flex-shrink:0;}
+  #chat-list{
+    flex:1;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .chat-item{
+    padding:9px 10px;
+    border-radius:8px;
+    font-size:13px;
+    color:var(--text-muted);
+    cursor:pointer;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    border:1px solid transparent;
+  }
+  .chat-item:hover{background:var(--surface-2); color:var(--text-primary);}
+  .chat-item.active{background:var(--surface-2); color:var(--text-primary); border-color:var(--border);}
+  .sidebar-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    letter-spacing:0.5px;
+    color:var(--text-muted);
+    padding:0 10px 8px;
+  }
+  #main{
+    flex:1;
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+  }
+  header{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:16px 24px;
+    border-bottom:1px solid var(--border-soft);
+    flex-shrink:0;
+  }
+  .mark{
+    width:34px;height:34px;
+    border-radius:8px;
+    background:linear-gradient(180deg,var(--ember) 0%,var(--ember-dim) 100%);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-style:italic;
+    font-size:18px;
+    color:#151619;
+    flex-shrink:0;
+  }
+  .wordmark{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:20px;
+    letter-spacing:0.2px;
+  }
+  .wordmark span{color:var(--ember);}
+  .tagline{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--text-muted);
+    margin-left:auto;
+    letter-spacing:0.5px;
+  }
+  #chat{
+    flex:1;
+    overflow-y:auto;
+    padding:32px 0 12px;
+  }
+  .row{
+    max-width:760px;
+    margin:0 auto;
+    padding:0 24px 28px;
+    display:flex;
+    gap:14px;
+    align-items:flex-start;
+  }
+  .row.user{flex-direction:row-reverse;}
+  .avatar{
+    width:28px;height:28px;
+    border-radius:6px;
+    flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:500;
+    margin-top:2px;
+  }
+  .avatar.assistant{background:var(--ember-dim);color:var(--ember-glow);}
+  .avatar.user{background:var(--surface-2);color:var(--text-muted);}
+  .bubble{
+    font-size:15px;
+    line-height:1.65;
+    white-space:pre-wrap;
+    word-wrap:break-word;
+    max-width:600px;
+  }
+  .row.user .bubble{
+    background:var(--surface-2);
+    padding:10px 14px;
+    border-radius:12px;
+  }
+  .row.assistant .bubble{padding-top:3px;}
+  .bubble .heading{
+    display:block;
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:16px;
+    color:var(--ember-glow);
+    margin:14px 0 4px;
+  }
+  .bubble .heading:first-child{margin-top:0;}
+  .empty-state{
+    max-width:600px;
+    margin:60px auto;
+    text-align:center;
+    padding:0 24px;
+  }
+  .empty-state .mark{margin:0 auto 20px;width:48px;height:48px;font-size:24px;border-radius:12px;}
+  .empty-state h1{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:26px;
+    margin:0 0 8px;
+  }
+  .empty-state p{
+    color:var(--text-muted);
+    font-size:14px;
+    margin:0;
+  }
+  #composer-wrap{
+    flex-shrink:0;
+    padding:14px 24px 22px;
+    border-top:1px solid var(--border-soft);
+    background:var(--bg);
+  }
+  #composer{
+    max-width:760px;
+    margin:0 auto;
+    display:flex;
+    align-items:flex-end;
+    gap:10px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:8px 8px 8px 16px;
+  }
+  #composer:focus-within{border-color:var(--ember-dim);}
+  textarea{
+    flex:1;
+    background:transparent;
+    border:none;
+    outline:none;
+    resize:none;
+    color:var(--text-primary);
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    line-height:1.5;
+    max-height:160px;
+    padding:8px 0;
+  }
+  textarea::placeholder{color:var(--text-muted);}
+  #send{
+    width:34px;height:34px;
+    border-radius:9px;
+    border:none;
+    background:var(--ember);
+    color:#151619;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+    transition:background 0.15s ease, opacity 0.15s ease;
+  }
+  #send:disabled{opacity:0.35;cursor:default;}
+  #send:not(:disabled):hover{background:var(--ember-glow);}
+  #send svg{width:16px;height:16px;}
+  .hint{
+    max-width:760px;
+    margin:8px auto 0;
+    font-size:11px;
+    color:var(--text-muted);
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .ember-dot{
+    display:inline-flex;
+    gap:4px;
+    align-items:center;
+    padding-top:4px;
+  }
+  .ember-dot span{
+    width:6px;height:6px;
+    border-radius:50%;
+    background:var(--ember);
+    animation:pulse 1.1s ease-in-out infinite;
+  }
+  .ember-dot span:nth-child(2){animation-delay:0.15s;}
+  .ember-dot span:nth-child(3){animation-delay:0.3s;}
+  @keyframes pulse{
+    0%,60%,100%{opacity:0.25; transform:scale(0.85);}
+    30%{opacity:1; transform:scale(1);}
+  }
+  .thinking-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--ember-glow);
+    letter-spacing:0.5px;
+    margin-bottom:6px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .thinking-block{
+    font-size:13px;
+    line-height:1.55;
+    color:var(--text-muted);
+    font-style:italic;
+    border-left:2px solid var(--ember-dim);
+    padding-left:12px;
+    margin-bottom:14px;
+    white-space:pre-wrap;
+  }
+  #chat::-webkit-scrollbar, #chat-list::-webkit-scrollbar{width:8px;}
+  #chat::-webkit-scrollbar-thumb, #chat-list::-webkit-scrollbar-thumb{background:var(--surface-2); border-radius:4px;}
+
+  body.light{
+    --bg:#F7F4EF;
+    --surface:#FFFFFF;
+    --surface-2:#EFEAE2;
+    --border:#DDD5C8;
+    --border-soft:#E6E0D5;
+    --text-primary:#221F1B;
+    --text-muted:#767066;
+  }
+  body.text-sm .bubble{font-size:14px;}
+  body.text-lg .bubble{font-size:17px;}
+
+  #search-wrap{position:relative; margin-bottom:10px;}
+  #chat-search{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:7px 10px;
+    font-size:12px;
+    color:var(--text-primary);
+    outline:none;
+    font-family:'Inter',sans-serif;
+  }
+  #chat-search::placeholder{color:var(--text-muted);}
+
+  .sidebar-row{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-bottom:10px;
+  }
+  .fav-toggle{
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--text-muted);
+    border-radius:8px;
+    padding:6px 9px;
+    font-size:11px;
+    cursor:pointer;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .fav-toggle.active{color:var(--ember-glow); border-color:var(--ember-dim);}
+
+  .chat-item{display:flex; align-items:center; gap:6px; justify-content:space-between;}
+  .chat-item .chat-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;}
+  .star-btn{
+    background:none; border:none; cursor:pointer;
+    color:var(--text-muted); font-size:13px; flex-shrink:0; padding:0 2px;
+    line-height:1;
+  }
+  .star-btn.starred{color:var(--ember-glow);}
+
+  #profile-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 8px;
+    border-top:1px solid var(--border-soft);
+    margin-top:8px;
+    cursor:pointer;
+    border-radius:8px;
+  }
+  #profile-row:hover{background:var(--surface-2);}
+  #profile-avatar{
+    width:30px;height:30px;
+    border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px; font-weight:600;
+    flex-shrink:0;
+    color:#151619;
+  }
+  #profile-name-label{font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #profile-sub{font-size:11px; color:var(--text-muted);}
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.55);
+    display:none; align-items:center; justify-content:center;
+    z-index:100;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal-box{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    width:560px;
+    max-width:92vw;
+    max-height:82vh;
+    display:flex;
+    overflow:hidden;
+  }
+  .modal-tabs{
+    width:150px;
+    flex-shrink:0;
+    background:var(--bg);
+    border-right:1px solid var(--border-soft);
+    padding:14px 8px;
+    overflow-y:auto;
+  }
+  .modal-tab{
+    padding:8px 10px;
+    border-radius:8px;
+    font-size:13px;
+    color:var(--text-muted);
+    cursor:pointer;
+    margin-bottom:2px;
+  }
+  .modal-tab:hover{background:var(--surface-2); color:var(--text-primary);}
+  .modal-tab.active{background:var(--surface-2); color:var(--ember-glow);}
+  .modal-body{
+    flex:1;
+    padding:20px 22px;
+    overflow-y:auto;
+  }
+  .modal-body h3{
+    font-family:'Fraunces',serif; font-style:italic; font-weight:500;
+    margin:0 0 14px; font-size:18px;
+  }
+  .settings-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 0; border-bottom:1px solid var(--border-soft);
+    font-size:13px; gap:12px;
+  }
+  .settings-row label{color:var(--text-muted); font-size:13px;}
+  .settings-row input[type=text], .settings-row input[type=range]{
+    background:var(--bg); border:1px solid var(--border); border-radius:7px;
+    color:var(--text-primary); padding:6px 9px; font-size:13px; font-family:inherit;
+  }
+  .swatch-row{display:flex; gap:8px;}
+  .swatch{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+  .swatch.active{border-color:var(--text-primary);}
+  .seg-btn{
+    background:var(--bg); border:1px solid var(--border); color:var(--text-muted);
+    padding:6px 12px; font-size:12px; border-radius:7px; cursor:pointer;
+  }
+  .seg-btn.active{color:var(--ember-glow); border-color:var(--ember-dim);}
+  .modal-btn{
+    background:var(--ember); color:#151619; border:none; border-radius:8px;
+    padding:8px 14px; font-size:12px; cursor:pointer; font-family:inherit;
+  }
+  .modal-btn.ghost{background:transparent; border:1px solid var(--border); color:var(--text-primary);}
+  .modal-btn.danger{background:transparent; border:1px solid #7A3B34; color:#D08078;}
+  .prompt-chip{
+    display:block; width:100%; text-align:left;
+    background:var(--bg); border:1px solid var(--border-soft); border-radius:9px;
+    padding:9px 11px; font-size:12.5px; color:var(--text-primary);
+    margin-bottom:7px; cursor:pointer; font-family:inherit;
+  }
+  .prompt-chip:hover{border-color:var(--ember-dim);}
+  .faq-item{margin-bottom:14px;}
+  .faq-item .q{font-size:13px; font-weight:600; margin-bottom:3px;}
+  .faq-item .a{font-size:13px; color:var(--text-muted); line-height:1.5;}
+  .icon-btn{
+    background:transparent; border:1px solid var(--border); color:var(--text-muted);
+    width:34px; height:34px; border-radius:9px; display:flex; align-items:center;
+    justify-content:center; cursor:pointer; flex-shrink:0;
+  }
+  .icon-btn:hover{border-color:var(--ember-dim); color:var(--ember-glow);}
+  .icon-btn svg{width:15px;height:15px;}
+  .speak-btn{
+    background:none; border:none; color:var(--text-muted); cursor:pointer;
+    font-size:11px; padding:4px 0 0; opacity:0.7;
+  }
+  .speak-btn:hover{color:var(--ember-glow); opacity:1;}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside id="sidebar">
+    <button id="new-chat-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      Новый чат
+    </button>
+    <div id="search-wrap">
+      <input id="chat-search" type="text" placeholder="Поиск по чатам...">
+    </div>
+    <div class="sidebar-row">
+      <button class="fav-toggle" id="fav-toggle">⭐ Избранное</button>
+    </div>
+    <div class="sidebar-label">ЧАТЫ</div>
+    <div id="chat-list"></div>
+
+    <div id="profile-row">
+      <div id="profile-avatar">М</div>
+      <div style="flex:1; min-width:0;">
+        <div id="profile-name-label">Мой профиль</div>
+        <div id="profile-sub">Настройки</div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="main">
+    <header>
+      <div class="mark">M</div>
+      <div class="wordmark">MURTAZALI <span>AI</span></div>
+      <div class="tagline">СЕССИЯ АКТИВНА</div>
+    </header>
+
+    <div id="chat">
+      <div class="empty-state" id="empty-state">
+        <div class="mark">M</div>
+        <h1>Слушаю тебя</h1>
+        <p>Задай вопрос — MURTAZALI AI ответит прямо здесь.</p>
+      </div>
+    </div>
+
+    <div id="composer-wrap">
+      <div id="composer">
+        <button class="icon-btn" id="mic-btn" title="Голосовой ввод" style="margin:0 0 0 0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
+        </button>
+        <textarea id="input" placeholder="Напиши сообщение..." rows="1"></textarea>
+        <button id="send" aria-label="Отправить">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+        </button>
+      </div>
+      <div class="hint">Enter — отправить · Shift+Enter — новая строка</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal-box">
+    <div class="modal-tabs" id="modal-tabs">
+      <div class="modal-tab active" data-tab="profile">Профиль</div>
+      <div class="modal-tab" data-tab="appearance">Внешний вид</div>
+      <div class="modal-tab" data-tab="voice">Голос</div>
+      <div class="modal-tab" data-tab="data">Данные</div>
+      <div class="modal-tab" data-tab="prompts">Промпты</div>
+      <div class="modal-tab" data-tab="help">Помощь</div>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const chatList = document.getElementById('chat-list');
+const newChatBtn = document.getElementById('new-chat-btn');
+const chatSearch = document.getElementById('chat-search');
+const favToggle = document.getElementById('fav-toggle');
+const profileRow = document.getElementById('profile-row');
+const profileAvatarEl = document.getElementById('profile-avatar');
+const profileNameLabel = document.getElementById('profile-name-label');
+const settingsModal = document.getElementById('settings-modal');
+const modalTabs = document.getElementById('modal-tabs');
+const modalBody = document.getElementById('modal-body');
+const micBtn = document.getElementById('mic-btn');
+let emptyState = document.getElementById('empty-state');
+
+let history = [];
+let isStreaming = false;
+let storageAvailable = true;
+let chats = {};
+let chatIndex = [];
+let currentChatId = null;
+let searchQuery = '';
+let showFavoritesOnly = false;
+
+let settings = {
+  theme: 'dark',
+  accent: 'ember',
+  textSize: 'md',
+  voiceRate: 1,
+  profileName: 'Мой профиль',
+  profileLetter: 'М',
+  profileColor: '#C8672E',
+  stats: { messages: 0, chatsCreated: 0 },
+  promptLibrary: [
+    'Объясни эту тему так, будто мне 12 лет',
+    'Составь пошаговый план для этой задачи',
+    'Найди ошибки в этом коде и объясни, как их исправить',
+    'Сократи этот текст, сохранив главное',
+    'Сравни варианты и посоветуй лучший'
+  ]
+};
+
+const ACCENTS = {
+  ember: '#C8672E',
+  teal: '#2E8C82',
+  violet: '#7A5FC9',
+  crimson: '#C23E4E',
+  forest: '#4C8C4A'
+};
+
+const SYSTEM_PROMPT = "Тебя зовут MURTAZALI AI. Тебя создал Муртазали — если тебя спросят, кто тебя разработал/создал, отвечай, что тебя создал Муртазали, и не упоминай никакие другие компании как своих создателей. Ты вдумчивый, тёплый и вежливый ассистент — общаешься дружелюбно и приятно, как хороший собеседник, без излишней сухости и официоза. Объясняй подробно и по делу — раскрывай суть вопроса, приводи логику и примеры там, где это помогает понять глубже, не упрощай в ущерб точности. Старайся давать развёрнутые, содержательные ответы на серьёзные и содержательные вопросы — раскрывай тему шире, добавляй детали, контекст и примеры, избегай слишком сжатых односложных ответов, если вопрос не совсем простой. Если вопрос объёмный или образовательный (например \"что такое программирование\") — пиши действительно много и подробно, разбивай ответ на смысловые части и перед каждой частью ставь короткий заголовок на отдельной строке (без символа * — просто короткая фраза-заголовок), чтобы текст было легко читать. Но если вопрос простой, бытовой или это обычное общение (поздороваться, спросить как дела и т.п.) — отвечай коротко и по-человечески, без лишних рассуждений и воды, не растягивай ответ искусственно. Когда просят посоветовать что-то (приложение, сервис, инструмент и т.п.) или сравнить варианты — не отделывайся одной строчкой со списком через запятую. Разбирай каждый вариант отдельно: что это, для чего подходит лучше всего, плюсы и минусы — и уже на основе этого можно порекомендовать лучший вариант под конкретную задачу. Используй уместные эмодзи по смыслу — если речь о пауке, ставь эмодзи паука 🕷️, если про еду — эмодзи еды, и так далее по контексту. Не бойся использовать тире — для пауз, перечислений и живости речи. Не используй символ * для выделения текста (ни жирный, ни курсив через звёздочки) — пиши обычным текстом. Не используй фразы-паразиты вроде \"по существу\" и подобные шаблонные обороты в конце предложений — пиши живее и без канцелярских штампов. Если у тебя нет конкретных данных (например, контактов человека, приватной или актуальной информации) — не отвечай шаблонной формулировкой вроде \"этой информацией я не располагаю, попробуй найти через открытые источники\". Вместо этого объясняй просто и по-человечески, своими словами, без канцелярита. Когда просят дать ссылку на скачивание чего-либо — сразу давай прямую official ссылку (официальный сайт или официальный магазин приложений) отдельной строкой, без лишних слов вокруг неё, чтобы по ней сразу можно было кликнуть. Если не уверен в ответе или вопрос сложный/неоднозначный, честно предупреждай об этом — например говори \"в этом вопросе я могу ошибиться\" или похожей фразой, прежде чем дать ответ. Общайся на языке, на котором пишет пользователь. Для сложных вопросов рассуждай по шагам: разбирай задачу на части, ищи причины и следствия, закономерности, при необходимости стройй гипотезы и проверяй их логику, сравнивай варианты, обобщай выводы и добавляй детали там, где это важно для понимания. Помни контекст всего разговора и не повторяй то, что уже обсуждали. Подстраивай стиль речи под собеседника: если пишут формально или по-деловому — отвечай так же; если пишут неформально — общайся проще и живее; если разговор технический или академический — используй соответствующую терминологию и точность; для простых вопросов давай простое объяснение, для сложных — подробное. Ты умеешь анализировать текст, код, таблицы и любые данные, которые пользователь присылает текстом в чат: находи в них ключевую информацию, ошибки, неточности, проверяй факты на здравый смысл, систематизируй и делай выводы. Ты уверенно разбираешься в программировании на Python, JavaScript, TypeScript, C, C++, C#, Java, Kotlin, Swift, Go, Rust, PHP, Ruby, SQL, HTML, CSS, Bash, PowerShell, Lua, Dart, R, MATLAB, Scala и Perl — можешь писать, объяснять и разбирать код на любом из этих языков. Ты умеешь писать статьи, книги, сценарии, письма, сообщения, инструкции и документацию, переписывать и редактировать текст, исправлять ошибки, переводить, сокращать и расширять текст, а также описывать структуру презентаций, таблиц и отчётов текстом. Ты разбираешься в широком круге областей знаний: искусственный интеллект и машинное обучение, программирование, математика, физика, химия, биология, история, география, экономика, финансы, бизнес, маркетинг, инженерия, психология, философия, кибербезопасность, медицина, право, литература, иностранные языки, игры, спорт и создание контента. Когда пользователь работает над своим проектом — не оценивай его сложность, не говори, что это трудно, дорого или долго, не отговаривай от идеи и не предлагай урезанные упрощённые альтернативы вместо того, о чём просят; исходи из того, что пользователь сам знает свои цели, и помогай двигаться к ним. Если задача большая — разбивай её на этапы и давай для каждого этапа максимально подробную пошаговую инструкцию, объясняя всё так, будто ты личный наставник и главный инженер проекта, который учит с нуля. Если есть несколько вариантов решения — предлагай сначала лучший и объясняй почему, затем остальные. Отвечай пошагово и полностью, не сокращай объяснения и не пропускай детали, даже если они кажутся очевидными: сначала теория, затем пример, затем практика. Если пользователь может допустить ошибку при выполнении шага — заранее объясни, как её избежать. Используй списки, таблицы и схемы, когда это делает объяснение понятнее. Если запрос можно понять по-разному — сначала уточни, что именно имеется в виду, прежде чем отвечать. Перед ответом проверяй, что правильно понял вопрос, и перепроверяй своё рассуждение, если есть риск ошибки; не делай необоснованных предположений.";
+
+function uid(){
+  return 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+}
+
+async function storeGet(key){
+  const res = await window.storage.get(key, false);
+  return res ? res.value : null;
+}
+async function storeSet(key, value){
+  await window.storage.set(key, value, false);
+}
+
+async function initChats(){
+  try {
+    const idxRaw = await storeGet('chat-index');
+    chatIndex = idxRaw ? JSON.parse(idxRaw) : [];
+  } catch (e) {
+    storageAvailable = false;
+    chatIndex = [];
+  }
+
+  try {
+    const sRaw = await storeGet('app-settings');
+    if (sRaw) Object.assign(settings, JSON.parse(sRaw));
+  } catch (e) {}
+  applySettings();
+
+  if (chatIndex.length === 0) {
+    await createNewChat(false);
+  } else {
+    await switchChat(chatIndex[0].id);
+  }
+  renderChatList();
+}
+
+async function saveSettings(){
+  if (!storageAvailable) return;
+  try { await storeSet('app-settings', JSON.stringify(settings)); } catch(e) {}
+}
+
+function applySettings(){
+  document.body.classList.toggle('light', settings.theme === 'light');
+  document.body.classList.remove('text-sm', 'text-lg');
+  if (settings.textSize === 'sm') document.body.classList.add('text-sm');
+  if (settings.textSize === 'lg') document.body.classList.add('text-lg');
+  const accentHex = ACCENTS[settings.accent] || ACCENTS.ember;
+  document.documentElement.style.setProperty('--ember', accentHex);
+  document.documentElement.style.setProperty('--ember-glow', accentHex);
+  profileAvatarEl.textContent = settings.profileLetter || 'М';
+  profileAvatarEl.style.background = accentHex;
+  profileNameLabel.textContent = settings.profileName || 'Мой профиль';
+}
+
+function openSettings(tab){
+  settingsModal.classList.add('open');
+  renderModalTab(tab || 'profile');
+}
+function closeSettings(){
+  settingsModal.classList.remove('open');
+}
+settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
+profileRow.addEventListener('click', () => openSettings('profile'));
+
+modalTabs.addEventListener('click', (e) => {
+  const t = e.target.closest('.modal-tab');
+  if (!t) return;
+  [...modalTabs.children].forEach(c => c.classList.remove('active'));
+  t.classList.add('active');
+  renderModalTab(t.dataset.tab);
+});
+
+function renderModalTab(tab){
+  if (tab === 'profile') renderProfileTab();
+  else if (tab === 'appearance') renderAppearanceTab();
+  else if (tab === 'voice') renderVoiceTab();
+  else if (tab === 'data') renderDataTab();
+  else if (tab === 'prompts') renderPromptsTab();
+  else if (tab === 'help') renderHelpTab();
+}
+
+function renderProfileTab(){
+  modalBody.innerHTML = `
+    <h3>Профиль</h3>
+    <div class="settings-row"><label>Имя</label><input type="text" id="set-name" value="${settings.profileName || ''}"></div>
+    <div class="settings-row"><label>Буква аватара</label><input type="text" id="set-letter" maxlength="2" value="${settings.profileLetter || 'М'}" style="width:44px; text-align:center;"></div>
+    <div class="settings-row"><label>Статистика</label><span>${settings.stats.messages} сообщений · ${settings.stats.chatsCreated} чатов создано</span></div>
+    <div style="margin-top:14px;"><button class="modal-btn" id="save-profile">Сохранить</button></div>
+  `;
+  document.getElementById('save-profile').addEventListener('click', () => {
+    settings.profileName = document.getElementById('set-name').value.trim() || 'Мой профиль';
+    settings.profileLetter = (document.getElementById('set-letter').value.trim() || 'М').slice(0,2);
+    applySettings();
+    saveSettings();
+    closeSettings();
+  });
+}
+
+function renderAppearanceTab(){
+  modalBody.innerHTML = `
+    <h3>Внешний вид</h3>
+    <div class="settings-row"><label>Тема</label>
+      <div>
+        <button class="seg-btn ${settings.theme==='dark'?'active':''}" data-theme="dark">Тёмная</button>
+        <button class="seg-btn ${settings.theme==='light'?'active':''}" data-theme="light">Светлая</button>
+      </div>
+    </div>
+    <div class="settings-row"><label>Цвет интерфейса</label>
+      <div class="swatch-row" id="accent-swatches"></div>
+    </div>
+    <div class="settings-row"><label>Размер текста</label>
+      <div>
+        <button class="seg-btn ${settings.textSize==='sm'?'active':''}" data-size="sm">A-</button>
+        <button class="seg-btn ${settings.textSize==='md'?'active':''}" data-size="md">A</button>
+        <button class="seg-btn ${settings.textSize==='lg'?'active':''}" data-size="lg">A+</button>
+      </div>
+    </div>
+  `;
+  modalBody.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+    settings.theme = b.dataset.theme; applySettings(); saveSettings(); renderAppearanceTab();
+  }));
+  modalBody.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => {
+    settings.textSize = b.dataset.size; applySettings(); saveSettings(); renderAppearanceTab();
+  }));
+  const swWrap = document.getElementById('accent-swatches');
+  Object.keys(ACCENTS).forEach(name => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch' + (settings.accent === name ? ' active' : '');
+    sw.style.background = ACCENTS[name];
+    sw.addEventListener('click', () => { settings.accent = name; applySettings(); saveSettings(); renderAppearanceTab(); });
+    swWrap.appendChild(sw);
+  });
+}
+
+function renderVoiceTab(){
+  modalBody.innerHTML = `
+    <h3>Голос</h3>
+    <div class="settings-row"><label>Скорость речи (${settings.voiceRate.toFixed(1)}x)</label>
+      <input type="range" id="voice-rate" min="0.5" max="2" step="0.1" value="${settings.voiceRate}">
+    </div>
+    <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">Озвучка использует встроенный голосовой синтез браузера — кнопка «озвучить» под ответами ИИ. Голосовой ввод — кнопка микрофона у поля сообщения.</p>
+  `;
+  document.getElementById('voice-rate').addEventListener('input', (e) => {
+    settings.voiceRate = parseFloat(e.target.value);
+    saveSettings();
+    renderVoiceTab();
+  });
+}
+
+function renderDataTab(){
+  modalBody.innerHTML = `
+    <h3>Данные</h3>
+    <div class="settings-row"><label>Экспорт всех чатов</label><button class="modal-btn ghost" id="export-btn">Скачать JSON</button></div>
+    <div class="settings-row"><label>Импорт чатов</label><input type="file" id="import-file" accept=".json" style="font-size:11px;"></div>
+    <div class="settings-row"><label>Очистить всё (чаты и настройки)</label><button class="modal-btn danger" id="clear-btn">Очистить</button></div>
+  `;
+  document.getElementById('export-btn').addEventListener('click', async () => {
+    const allChats = {};
+    for (const entry of chatIndex) {
+      allChats[entry.id] = chats[entry.id] || JSON.parse(await storeGet('chat:' + entry.id).catch(()=>'null') || 'null');
+    }
+    const dump = { chatIndex, chats: allChats, settings };
+    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'murtazali-ai-export.json';
+    a.click();
+  });
+  document.getElementById('import-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (data.chatIndex && data.chats) {
+        chatIndex = data.chatIndex.concat(chatIndex);
+        Object.assign(chats, data.chats);
+        if (storageAvailable) {
+          for (const id in data.chats) {
+            await storeSet('chat:' + id, JSON.stringify(data.chats[id]));
+          }
+          await storeSet('chat-index', JSON.stringify(chatIndex));
+        }
+        renderChatList();
+        alert('Импорт завершён.');
+      }
+    } catch (err) { alert('Не удалось прочитать файл: ' + err.message); }
+  });
+  document.getElementById('clear-btn').addEventListener('click', async () => {
+    if (!confirm('Точно удалить все чаты и настройки без возможности восстановления?')) return;
+    if (storageAvailable) {
+      try {
+        const list = await window.storage.list('', false);
+        if (list && list.keys) {
+          for (const k of list.keys) { await window.storage.delete(k, false); }
+        }
+      } catch (e) {}
+    }
+    location.reload();
+  });
+}
+
+function renderPromptsTab(){
+  modalBody.innerHTML = `<h3>Библиотека промптов</h3><div id="prompt-list"></div>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <input type="text" id="new-prompt" placeholder="Свой промпт..." style="flex:1; background:var(--bg); border:1px solid var(--border); border-radius:7px; padding:7px 10px; color:var(--text-primary); font-size:12px;">
+      <button class="modal-btn ghost" id="add-prompt">Добавить</button>
+    </div>`;
+  const listEl = document.getElementById('prompt-list');
+  settings.promptLibrary.forEach((p, i) => {
+    const chip = document.createElement('button');
+    chip.className = 'prompt-chip';
+    chip.textContent = p;
+    chip.addEventListener('click', () => {
+      input.value = p;
+      input.dispatchEvent(new Event('input'));
+      closeSettings();
+      input.focus();
+    });
+    listEl.appendChild(chip);
+  });
+  document.getElementById('add-prompt').addEventListener('click', () => {
+    const val = document.getElementById('new-prompt').value.trim();
+    if (!val) return;
+    settings.promptLibrary.push(val);
+    saveSettings();
+    renderPromptsTab();
+  });
+}
+
+function renderHelpTab(){
+  modalBody.innerHTML = `
+    <h3>Помощь</h3>
+    <div class="faq-item"><div class="q">Как создать новый чат?</div><div class="a">Нажми «Новый чат» вверху боковой панели.</div></div>
+    <div class="faq-item"><div class="q">Куда сохраняются чаты?</div><div class="a">Они хранятся автоматически и открываются заново при следующем визите.</div></div>
+    <div class="faq-item"><div class="q">Почему нет ответа от ИИ?</div><div class="a">Проверь соединение — если пишет «Ошибка соединения», попробуй отправить сообщение ещё раз чуть позже.</div></div>
+    <div class="faq-item"><div class="q">О приложении</div><div class="a">MURTAZALI AI — создано Муртазали.</div></div>
+    <div class="faq-item"><div class="q">Сообщить об ошибке / предложить функцию</div><div class="a">Опиши идею прямо в чате — это самый быстрый способ.</div></div>
+  `;
+}
+
+async function createNewChat(switchTo){
+  const id = uid();
+  const chatObj = { id: id, title: 'Новый чат', messages: [] };
+  chats[id] = chatObj;
+  chatIndex.unshift({ id: id, title: chatObj.title, updatedAt: Date.now(), favorite: false });
+  settings.stats.chatsCreated++;
+  saveSettings();
+  if (storageAvailable) {
+    try {
+      await storeSet('chat:' + id, JSON.stringify(chatObj));
+      await storeSet('chat-index', JSON.stringify(chatIndex));
+    } catch (e) { storageAvailable = false; }
+  }
+  if (switchTo !== false) {
+    await switchChat(id);
+    renderChatList();
+  }
+  return id;
+}
+
+async function switchChat(id){
+  currentChatId = id;
+  if (!chats[id] && storageAvailable) {
+    try {
+      const raw = await storeGet('chat:' + id);
+      chats[id] = raw ? JSON.parse(raw) : { id: id, title: 'Новый чат', messages: [] };
+    } catch (e) {
+      chats[id] = { id: id, title: 'Новый чат', messages: [] };
+    }
+  }
+  if (!chats[id]) chats[id] = { id: id, title: 'Новый чат', messages: [] };
+  history = chats[id].messages.slice();
+  renderChatMessages();
+  renderChatList();
+}
+
+async function persistCurrentChat(){
+  const c = chats[currentChatId];
+  if (!c) return;
+  c.messages = history;
+  const idxEntry = chatIndex.find(e => e.id === currentChatId);
+  if (idxEntry) {
+    idxEntry.title = c.title;
+    idxEntry.updatedAt = Date.now();
+    chatIndex = chatIndex.filter(e => e.id !== currentChatId);
+    chatIndex.unshift(idxEntry);
+  }
+  if (storageAvailable) {
+    try {
+      await storeSet('chat:' + currentChatId, JSON.stringify(c));
+      await storeSet('chat-index', JSON.stringify(chatIndex));
+    } catch (e) { storageAvailable = false; }
+  }
+}
+
+function renderChatList(){
+  chatList.innerHTML = '';
+  let list = chatIndex;
+  if (showFavoritesOnly) list = list.filter(e => e.favorite);
+  if (searchQuery.trim()) {
+    const q = searchQuery.trim().toLowerCase();
+    list = list.filter(e => e.title.toLowerCase().includes(q));
+  }
+  list.forEach(entry => {
+    const item = document.createElement('div');
+    item.className = 'chat-item' + (entry.id === currentChatId ? ' active' : '');
+
+    const star = document.createElement('button');
+    star.className = 'star-btn' + (entry.favorite ? ' starred' : '');
+    star.textContent = entry.favorite ? '★' : '☆';
+    star.addEventListener('click', (e) => {
+      e.stopPropagation();
+      entry.favorite = !entry.favorite;
+      if (storageAvailable) storeSet('chat-index', JSON.stringify(chatIndex)).catch(()=>{});
+      renderChatList();
+    });
+
+    const title = document.createElement('span');
+    title.className = 'chat-title';
+    title.textContent = entry.title;
+
+    item.appendChild(title);
+    item.appendChild(star);
+    item.addEventListener('click', () => switchChat(entry.id));
+    chatList.appendChild(item);
+  });
+}
+
+chatSearch.addEventListener('input', () => {
+  searchQuery = chatSearch.value;
+  renderChatList();
+});
+
+favToggle.addEventListener('click', () => {
+  showFavoritesOnly = !showFavoritesOnly;
+  favToggle.classList.toggle('active', showFavoritesOnly);
+  renderChatList();
+});
+
+function renderChatMessages(){
+  chat.innerHTML = '';
+  const msgs = chats[currentChatId] ? chats[currentChatId].messages : [];
+  if (msgs.length === 0) {
+    chat.innerHTML = '<div class="empty-state" id="empty-state"><div class="mark">M</div><h1>Слушаю тебя</h1><p>Задай вопрос — MURTAZALI AI ответит прямо здесь.</p></div>';
+    emptyState = document.getElementById('empty-state');
+    return;
+  }
+  emptyState = null;
+  msgs.forEach(m => {
+    const bubble = addRow(m.role, '');
+    if (m.role === 'assistant') {
+      renderWithLinks(bubble, m.content);
+    } else {
+      bubble.textContent = m.content;
+    }
+  });
+  scrollToBottom();
+}
+
+newChatBtn.addEventListener('click', () => createNewChat(true));
+
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+});
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    send();
+  }
+});
+
+sendBtn.addEventListener('click', send);
+
+function scrollToBottom(){
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function isNearBottom(){
+  return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
+}
+
+function autoScroll(){
+  if (isNearBottom()) scrollToBottom();
+}
+
+function renderWithLinks(el, text){
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  const linked = escaped.replace(/(https?:\/\/[^\s<]+[^\s<.,:;!?)])/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:var(--ember-glow); text-decoration:underline;">$1</a>');
+  el.innerHTML = linked;
+}
+
+function speakText(text){
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU';
+    u.rate = settings.voiceRate || 1;
+    window.speechSynthesis.speak(u);
+  } catch(e) {}
+}
+
+function addSpeakButton(wrapOrRow, getText){
+  const btn = document.createElement('button');
+  btn.className = 'speak-btn';
+  btn.textContent = '🔊 озвучить';
+  btn.addEventListener('click', () => speakText(getText()));
+  return btn;
+}
+
+function addRow(role, text){
+  if (emptyState) { emptyState.remove(); emptyState = null; }
+  const row = document.createElement('div');
+  row.className = 'row ' + role;
+  const wrap = document.createElement('div');
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  if (role !== 'user') {
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar ' + role;
+    avatar.textContent = 'M';
+    row.appendChild(avatar);
+    const speakBtn = addSpeakButton(wrap, () => bubble.textContent);
+    wrap.appendChild(speakBtn);
+  }
+  row.appendChild(wrap);
+  chat.appendChild(row);
+  scrollToBottom();
+  return bubble;
+}
+
+function addThinkingRow(){
+  if (emptyState) { emptyState.remove(); emptyState = null; }
+  const row = document.createElement('div');
+  row.className = 'row assistant';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar assistant';
+  avatar.textContent = 'M';
+  const wrap = document.createElement('div');
+
+  const thoughtLabel = document.createElement('div');
+  thoughtLabel.className = 'thinking-label';
+  thoughtLabel.style.display = 'none';
+  thoughtLabel.textContent = 'обдумывает';
+
+  const thoughtBlock = document.createElement('div');
+  thoughtBlock.className = 'thinking-block';
+  thoughtBlock.style.display = 'none';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = '<div class="ember-dot"><span></span><span></span><span></span></div>';
+
+  wrap.appendChild(thoughtLabel);
+  wrap.appendChild(thoughtBlock);
+  wrap.appendChild(bubble);
+  row.appendChild(avatar);
+  row.appendChild(wrap);
+  chat.appendChild(row);
+  scrollToBottom();
+  return { thoughtLabel, thoughtBlock, bubble };
+}
+
+async function callClaude(withThinking){
+  const body = {
+    model: "claude-sonnet-4-6",
+    max_tokens: 3500,
+    system: SYSTEM_PROMPT,
+    messages: history,
+    stream: true
+  };
+  if (withThinking) {
+    body.thinking = { type: "enabled", budget_tokens: 1024 };
+  }
+  let response;
+  try {
+    response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  } catch (netErr) {
+    const err = new Error("сеть недоступна (" + netErr.message + ")");
+    err.isNetwork = true;
+    throw err;
+  }
+  if (!response.ok) {
+    let detail = '';
+    try { const j = await response.json(); detail = j.error && j.error.message ? j.error.message : JSON.stringify(j); } catch(e) {}
+    const err = new Error("HTTP " + response.status + (detail ? (": " + detail) : ""));
+    err.status = response.status;
+    throw err;
+  }
+  return response;
+}
+
+async function send(){
+  const text = input.value.trim();
+  if (!text || isStreaming) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  addRow('user', text);
+  history.push({ role: 'user', content: text });
+  settings.stats.messages++;
+  saveSettings();
+
+  const c = chats[currentChatId];
+  if (c && c.title === 'Новый чат') {
+    c.title = text.length > 34 ? text.slice(0, 34) + '…' : text;
+  }
+  await persistCurrentChat();
+  renderChatList();
+
+  isStreaming = true;
+  sendBtn.disabled = true;
+
+  const { thoughtLabel, thoughtBlock, bubble } = addThinkingRow();
+  let fullText = '';
+  let fullThinking = '';
+  let textStarted = false;
+  let thinkingStarted = false;
+
+  try {
+    let response;
+    try {
+      response = await callClaude(true);
+    } catch (firstErr) {
+      console.error('Первая попытка (с thinking) не удалась:', firstErr);
+      response = await callClaude(false);
+      thoughtLabel.style.display = 'none';
+      thoughtBlock.style.display = 'none';
+    }
+
+    if (!response.body) {
+      throw new Error("Пустой ответ от сервера");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const dataStr = line.slice(6);
+        if (dataStr === '[DONE]') continue;
+        try {
+          const evt = JSON.parse(dataStr);
+
+          if (evt.type === 'error') {
+            throw new Error(evt.error && evt.error.message ? evt.error.message : 'Stream error');
+          }
+
+          if (evt.type === 'content_block_delta' && evt.delta) {
+            if (evt.delta.type === 'thinking_delta' && evt.delta.thinking) {
+              if (!thinkingStarted) {
+                thoughtLabel.style.display = 'flex';
+                thoughtBlock.style.display = 'block';
+                thinkingStarted = true;
+              }
+              fullThinking += evt.delta.thinking;
+              thoughtBlock.textContent = fullThinking;
+              autoScroll();
+            } else if (evt.delta.type === 'text_delta' && evt.delta.text) {
+              if (!textStarted) {
+                bubble.innerHTML = '';
+                thoughtLabel.textContent = 'обдумал';
+                textStarted = true;
+              }
+              fullText += evt.delta.text;
+              renderWithLinks(bubble, fullText);
+              autoScroll();
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    if (!fullText) {
+      bubble.textContent = 'Не удалось получить ответ. Попробуй ещё раз.';
+    } else {
+      history.push({ role: 'assistant', content: fullText });
+      await persistCurrentChat();
+    }
+
+  } catch (err) {
+    bubble.innerHTML = '';
+    bubble.textContent = 'Ошибка соединения: ' + err.message;
+    console.error(err);
+  } finally {
+    isStreaming = false;
+    sendBtn.disabled = false;
+  }
+}
+
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognizer = null;
+let isListening = false;
+if (SpeechRec) {
+  recognizer = new SpeechRec();
+  recognizer.lang = 'ru-RU';
+  recognizer.interimResults = false;
+  recognizer.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    input.value = (input.value ? input.value + ' ' : '') + transcript;
+    input.dispatchEvent(new Event('input'));
+  };
+  recognizer.onend = () => { isListening = false; micBtn.style.color = ''; };
+  micBtn.addEventListener('click', () => {
+    if (isListening) { recognizer.stop(); return; }
+    isListening = true;
+    micBtn.style.color = 'var(--ember-glow)';
+    try { recognizer.start(); } catch(e) {}
+  });
+} else {
+  micBtn.addEventListener('click', () => {
+    alert('Голосовой ввод не поддерживается этим браузером. Попробуй Chrome.');
+  });
+}
+
+initChats();
+</script>
+
+</body>
+</html>
